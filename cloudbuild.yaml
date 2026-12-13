@@ -34,6 +34,12 @@ steps:
       - '--platform'
       - 'managed'
       - '--allow-unauthenticated'
+      - '--labels'
+      - 'service=${_SERVICE},env=production'
+      - '--update-env-vars'
+      - 'DD_SITE=datadoghq.com,DD_SERVICE=${_SERVICE},DD_ENV=production,DD_VERSION=1.0.0,DD_LOGS_ENABLED=true,DD_LOGS_INJECTION=true,DD_LOGS_CONFIG_BATCH_WAIT=2,DD_TRACE_ENABLED=true'
+      - '--update-secrets'
+      - 'DD_API_KEY=dd-api-key:latest'
 
 images:
   - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${COMMIT_SHA}'

@@ -136,4 +136,40 @@ describe('Snack Quest HTTP Server & Assets', () => {
       assert.match(res.headers.get('content-type') || '', asset.type);
     }
   });
+
+  it('GET /rum-config returns public RUM config and never leaks DD_API_KEY', async () => {
+    const prevApiKey = process.env.DD_API_KEY;
+    const prevAppId = process.env.DD_RUM_APPLICATION_ID;
+    const prevToken = process.env.DD_RUM_CLIENT_TOKEN;
+
+    try {
+      process.env.DD_API_KEY = 'super-secret-server-key';
+      delete process.env.DD_RUM_APPLICATION_ID;
+      delete process.env.DD_RUM_CLIENT_TOKEN;
+
+      const resOff = await fetch(`${baseUrl}/rum-config`);
+      assert.equal(resOff.status, 200);
+      const bodyOff = await resOff.json();
+      assert.equal(bodyOff.enabled, false);
+      assert.equal(JSON.stringify(bodyOff).includes('super-secret-server-key'), false);
+
+      process.env.DD_RUM_APPLICATION_ID = 'rum-app-123';
+      process.env.DD_RUM_CLIENT_TOKEN = 'pub-token-456';
+
+      const resOn = await fetch(`${baseUrl}/rum-config`);
+      assert.equal(resOn.status, 200);
+      const bodyOn = await resOn.json();
+      assert.equal(bodyOn.enabled, true);
+      assert.equal(bodyOn.applicationId, 'rum-app-123');
+      assert.equal(bodyOn.clientToken, 'pub-token-456');
+      assert.equal(JSON.stringify(bodyOn).includes('super-secret-server-key'), false);
+    } finally {
+      if (prevApiKey === undefined) delete process.env.DD_API_KEY;
+      else process.env.DD_API_KEY = prevApiKey;
+      if (prevAppId === undefined) delete process.env.DD_RUM_APPLICATION_ID;
+      else process.env.DD_RUM_APPLICATION_ID = prevAppId;
+      if (prevToken === undefined) delete process.env.DD_RUM_CLIENT_TOKEN;
+      else process.env.DD_RUM_CLIENT_TOKEN = prevToken;
+    }
+  });
 });

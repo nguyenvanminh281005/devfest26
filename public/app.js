@@ -149,6 +149,68 @@ function pickRandomSnack(items, previousId) {
   return candidates[randomIndex];
 }
 
+function recordRumAction(name, context) {
+  if (window.DD_RUM && typeof window.DD_RUM.addAction === 'function') {
+    window.DD_RUM.addAction(name, context);
+  }
+}
+
+function getDatadogRumCdnUrl(site) {
+  const siteMap = {
+    'datadoghq.com': 'us1',
+    'us3.datadoghq.com': 'us3',
+    'us5.datadoghq.com': 'us5',
+    'datadoghq.eu': 'eu1',
+    'ap1.datadoghq.com': 'ap1',
+    'ap2.datadoghq.com': 'ap2',
+  };
+  const regionPath = siteMap[site] || 'us1';
+  return `https://www.datadoghq-browser-agent.com/${regionPath}/v6/datadog-rum.js`;
+}
+
+async function initDatadogRum() {
+  try {
+    const res = await fetch('/rum-config', { headers: { Accept: 'application/json' } });
+    if (!res.ok) {
+      return;
+    }
+    const cfg = await res.json();
+    if (!cfg || !cfg.enabled || !cfg.applicationId || !cfg.clientToken) {
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = getDatadogRumCdnUrl(cfg.site);
+    script.async = true;
+    script.onload = () => {
+      if (!window.DD_RUM || typeof window.DD_RUM.init !== 'function') {
+        return;
+      }
+      window.DD_RUM.init({
+        applicationId: cfg.applicationId,
+        clientToken: cfg.clientToken,
+        site: cfg.site || 'datadoghq.com',
+        service: cfg.service || 'snack-quest-web',
+        env: cfg.env || 'production',
+        version: cfg.version || '1.0.0',
+        sessionSampleRate: 100,
+        sessionReplaySampleRate: 100,
+        trackUserInteractions: true,
+        trackResources: true,
+        trackLongTasks: true,
+        defaultPrivacyLevel: 'allow',
+        allowedTracingUrls: [window.location.origin],
+      });
+      if (typeof window.DD_RUM.startSessionReplayRecording === 'function') {
+        window.DD_RUM.startSessionReplayRecording();
+      }
+    };
+    document.head.appendChild(script);
+  } catch {
+    // Non-blocking: app still works normally if RUM config fails
+  }
+}
+
 function handleSurpriseMe() {
   const chosen = pickRandomSnack(state.items, state.highlightedId);
   if (!chosen) {
@@ -172,6 +234,11 @@ function handleSurpriseMe() {
   });
 
   statusBarEl.textContent = `✦ Surprise pick (${state.activeCategory}): ${chosen.name} — ${chosen.englishName}!`;
+  recordRumAction('surprise_me', {
+    category: state.activeCategory,
+    snack_id: chosen.id,
+    snack_name: chosen.name,
+  });
 
   if (chosenCard) {
     chosenCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -243,15 +310,18 @@ filterGroupEl.addEventListener('click', (event) => {
   }
 
   syncCategoryToUrl(nextCategory);
+  recordRumAction('filter_category', { category: nextCategory });
   fetchSnacks(nextCategory);
 });
 
 surpriseBtn.addEventListener('click', handleSurpriseMe);
 
 retryBtn.addEventListener('click', () => {
+  recordRumAction('retry_fetch', { category: state.activeCategory });
   fetchSnacks(state.activeCategory);
 });
 
 // Boot
+initDatadogRum();
 const initialCategory = getInitialCategoryFromUrl();
 fetchSnacks(initialCategory);
