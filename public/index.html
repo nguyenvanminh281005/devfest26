@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snack Quest — Saigon Street Picks</title>
+    <meta
+      name="description"
+      content="Can't decide what to snack on? Filter Saigon savory bites, sweet treats, and iced drinks — or hit Surprise me!"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-badge">Saigon Street Edition</div>
+        <h1 class="hero-title">Snack Quest</h1>
+        <p class="hero-subtitle">
+          Pick a craving or let <strong>Surprise me</strong> choose your next bite from the active category.
+        </p>
+
+        <section class="controls" aria-label="Snack filters and random picker">
+          <div class="filter-group" id="filter-group" role="group" aria-label="Filter snacks by category">
+            <button type="button" class="filter-pill is-active" data-category="All" aria-pressed="true">
+              <span class="pill-label">All</span>
+              <span class="pill-count" data-count-for="All">9</span>
+            </button>
+            <button type="button" class="filter-pill" data-category="Savory" aria-pressed="false">
+              <span class="pill-label">Savory</span>
+              <span class="pill-count" data-count-for="Savory">3</span>
+            </button>
+            <button type="button" class="filter-pill" data-category="Sweet" aria-pressed="false">
+              <span class="pill-label">Sweet</span>
+              <span class="pill-count" data-count-for="Sweet">3</span>
+            </button>
+            <button type="button" class="filter-pill" data-category="Drinks" aria-pressed="false">
+              <span class="pill-label">Drinks</span>
+              <span class="pill-count" data-count-for="Drinks">3</span>
+            </button>
+          </div>
+
+          <button type="button" class="surprise-btn" id="surprise-btn">
+            <span class="surprise-icon" aria-hidden="true">✦</span>
+            <span>Surprise me</span>
+          </button>
+        </section>
+
+        <div class="status-bar" id="status-bar" role="status" aria-live="polite"></div>
+      </header>
+
+      <main class="main-content">
+        <div class="error-banner" id="error-banner" role="alert" hidden>
+          <div class="error-copy">
+            <strong class="error-title">Couldn't load the snack menu</strong>
+            <p class="error-message" id="error-message">
+              Something went wrong while fetching snacks. Please try again.
+            </p>
+          </div>
+          <button type="button" class="retry-btn" id="retry-btn">Retry</button>
+        </div>
+
+        <section class="snack-grid" id="snack-grid" aria-label="Snack cards" aria-busy="true">
+          <!-- Cards populated by app.js -->
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>Snack Quest · 9 Saigon Classics · Pure Express &amp; Vanilla Web</p>
+      </footer>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
